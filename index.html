@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>奇幻生物庇護所 🌟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* 頂部狀態欄 */
+        .status-bar {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            padding: 15px 20px;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .status-item span {
+            font-weight: bold;
+        }
+
+        /* 生物顯示區 */
+        .pet-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .pet-name {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .pet-sprite {
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 120px;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .pet-sprite:active {
+            transform: scale(0.95);
+        }
+
+        .pet-sprite.happy {
+            animation: bounce 0.5s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* 裝扮顯示 */
+        .pet-accessory {
+            position: absolute;
+            font-size: 40px;
+            pointer-events: none;
+        }
+
+        .accessory-hat {
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .accessory-outfit {
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* 好感度條 */
+        .love-meter {
+            width: 80%;
+            max-width: 300px;
+            margin: 20px 0;
+        }
+
+        .love-label {
+            color: white;
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .love-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .love-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b9d, #ffa8c5);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 5px;
+        }
+
+        /* 狀態顯示 */
+        .pet-stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* 互動按鈕 */
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px 30px 0 0;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 15px;
+            border-radius: 20px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .action-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .action-icon {
+            font-size: 28px;
+        }
+
+        .action-label {
+            font-size: 12px;
+        }
+
+        .action-cost {
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        /* 彈出訊息 */
+        .message-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            text-align: center;
+            min-width: 200px;
+            transition: transform 0.3s ease;
+        }
+
+        .message-popup.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .message-icon {
+            font-size: 60px;
+            margin-bottom: 10px;
+        }
+
+        .message-text {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .message-detail {
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* 裝扮選單 */
+        .outfit-menu {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border-radius: 30px 30px 0 0;
+            padding: 25px 20px;
+            max-height: 60vh;
+            overflow-y: auto;
+            transition: bottom 0.3s ease;
+            z-index: 999;
+            box-shadow: 0 -5px 30px rgba(0,0,0,0.2);
+        }
+
+        .outfit-menu.show {
+            bottom: 0;
+        }
+
+        .outfit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .outfit-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .close-btn {
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .outfit-category {
+            margin-bottom: 20px;
+        }
+
+        .category-title {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .outfit-items {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .outfit-item {
+            aspect-ratio: 1;
+            background: #f5f5f5;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .outfit-item:active {
+            transform: scale(0.9);
+        }
+
+        .outfit-item.selected {
+            border-color: #667eea;
+            background: #e8ebff;
+        }
+
+        .outfit-item.locked {
+            opacity: 0.4;
+            position: relative;
+        }
+
+        .outfit-item.locked::after {
+            content: '🔒';
+            position: absolute;
+            font-size: 16px;
+        }
+
+        /* 浮動特效 */
+        .floating-emoji {
+            position: absolute;
+            font-size: 30px;
+            animation: float-up 2s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes float-up {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100px) scale(1.5);
+            }
+        }
+
+        /* 進度條動畫 */
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        .love-fill {
+            background: linear-gradient(90deg, #ff6b9d, #ffa8c5, #ff6b9d);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <!-- 狀態欄 -->
+    <div class="status-bar">
+        <div class="status-item">
+            <span>💰</span>
+            <span id="coins">100</span>
+        </div>
+        <div class="status-item">
+            <span>⭐</span>
+            <span id="level">1</span>
+        </div>
+        <div class="status-item">
+            <span>🎂</span>
+            <span id="days">第 1 天</span>
+        </div>
+    </div>
+
+    <!-- 生物顯示區 -->
+    <div class="pet-container">
+        <div class="pet-name">雲朵兔</div>
+        
+        <div class="pet-sprite" id="petSprite" onclick="petClick()">
+            🐰
+            <div class="pet-accessory accessory-hat" id="hatSlot"></div>
+            <div class="pet-accessory accessory-outfit" id="outfitSlot"></div>
+        </div>
+
+        <!-- 好感度條 -->
+        <div class="love-meter">
+            <div class="love-label">
+                <span>❤️ 好感度</span>
+                <span id="lovePercent">0%</span>
+            </div>
+            <div class="love-bar">
+                <div class="love-fill" id="loveFill" style="width: 0%">
+                    <span style="font-size: 12px;">💕</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 狀態顯示 -->
+        <div class="pet-stats">
+            <div class="stat-badge">
+                <span>😋</span>
+                <span id="hunger">100</span>
+            </div>
+            <div class="stat-badge">
+                <span>😊</span>
+                <span id="happiness">100</span>
+            </div>
+            <div class="stat-badge">
+                <span>✨</span>
+                <span id="cleanliness">100</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 互動按鈕 -->
+    <div class="action-buttons">
+        <button class="action-btn" onclick="feedPet()">
+            <div class="action-icon">🍎</div>
+            <div class="action-label">餵食</div>
+            <div class="action-cost">-10💰</div>
+        </button>
+        <button class="action-btn" onclick="playWithPet()">
+            <div class="action-icon">⚽</div>
+            <div class="action-label">玩耍</div>
+            <div class="action-cost">-5💰</div>
+        </button>
+        <button class="action-btn" onclick="cleanPet()">
+            <div class="action-icon">🛁</div>
+            <div class="action-label">清潔</div>
+            <div class="action-cost">-5💰</div>
+        </button>
+        <button class="action-btn" onclick="giveTreat()">
+            <div class="action-icon">🍰</div>
+            <div class="action-label">點心</div>
+            <div class="action-cost">-20💰</div>
+        </button>
+        <button class="action-btn" onclick="petPet()">
+            <div class="action-icon">🤗</div>
+            <div class="action-label">撫摸</div>
+            <div class="action-cost">免費</div>
+        </button>
+        <button class="action-btn" onclick="openOutfitMenu()">
+            <div class="action-icon">👗</div>
+            <div class="action-label">裝扮</div>
+            <div class="action-cost">換裝</div>
+        </button>
+    </div>
+
+    <!-- 彈出訊息 -->
+    <div class="message-popup" id="messagePopup">
+        <div class="message-icon" id="messageIcon"></div>
+        <div class="message-text" id="messageText"></div>
+        <div class="message-detail" id="messageDetail"></div>
+    </div>
+
+    <!-- 裝扮選單 -->
+    <div class="outfit-menu" id="outfitMenu">
+        <div class="outfit-header">
+            <div class="outfit-title">✨ 裝扮雲朵兔</div>
+            <div class="close-btn" onclick="closeOutfitMenu()">×</div>
+        </div>
+
+        <div class="outfit-category">
+            <div class="category-title">🎩 頭飾</div>
+            <div class="outfit-items">
+                <div class="outfit-item selected" onclick="changeHat('')" data-type="hat" data-item="">無</div>
+                <div class="outfit-item" onclick="changeHat('👑')" data-type="hat" data-item="👑">👑</div>
+                <div class="outfit-item" onclick="changeHat('🌸')" data-type="hat" data-item="🌸">🌸</div>
+                <div class="outfit-item locked" data-type="hat" data-item="⭐">⭐</div>
+                <div class="outfit-item locked" data-type="hat" data-item="🎀">🎀</div>
+            </div>
+        </div>
+
+        <div class="outfit-category">
+            <div class="category-title">👗 服裝</div>
+            <div class="outfit-items">
+                <div class="outfit-item selected" onclick="changeOutfit('')" data-type="outfit" data-item="">無</div>
+                <div class="outfit-item" onclick="changeOutfit('🎽')" data-type="outfit" data-item="🎽">🎽</div>
+                <div class="outfit-item locked" data-type="outfit" data-item="👗">👗</div>
+                <div class="outfit-item locked" data-type="outfit" data-item="🦸">🦸</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 遊戲狀態
+        let gameState = {
+            coins: 100,
+            level: 1,
+            days: 1,
+            love: 0,
+            hunger: 100,
+            happiness: 100,
+            cleanliness: 100,
+            currentHat: '',
+            currentOutfit: '',
+            lastInteraction: Date.now()
+        };
+
+        // 載入存檔
+        function loadGame() {
+            const saved = localStorage.getItem('fantasyPetSave');
+            if (saved) {
+                gameState = JSON.parse(saved);
+                updateUI();
+            }
+            startDecayTimer();
+        }
+
+        // 儲存遊戲
+        function saveGame() {
+            localStorage.setItem('fantasyPetSave', JSON.stringify(gameState));
+        }
+
+        // 更新 UI
+        function updateUI() {
+            document.getElementById('coins').textContent = gameState.coins;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('days').textContent = `第 ${gameState.days} 天`;
+            document.getElementById('hunger').textContent = gameState.hunger;
+            document.getElementById('happiness').textContent = gameState.happiness;
+            document.getElementById('cleanliness').textContent = gameState.cleanliness;
+            document.getElementById('lovePercent').textContent = `${gameState.love}%`;
+            document.getElementById('loveFill').style.width = `${gameState.love}%`;
+            document.getElementById('hatSlot').textContent = gameState.currentHat;
+            document.getElementById('outfitSlot').textContent = gameState.currentOutfit;
+        }
+
+        // 顯示訊息
+        function showMessage(icon, text, detail = '') {
+            const popup = document.getElementById('messagePopup');
+            document.getElementById('messageIcon').textContent = icon;
+            document.getElementById('messageText').textContent = text;
+            document.getElementById('messageDetail').textContent = detail;
+            popup.classList.add('show');
+            setTimeout(() => {
+                popup.classList.remove('show');
+            }, 2000);
+        }
+
+        // 浮動特效
+        function createFloatingEmoji(emoji) {
+            const sprite = document.getElementById('petSprite');
+            const rect = sprite.getBoundingClientRect();
+            const floating = document.createElement('div');
+            floating.className = 'floating-emoji';
+            floating.textContent = emoji;
+            floating.style.left = rect.left + rect.width / 2 - 15 + 'px';
+            floating.style.top = rect.top + 'px';
+            document.body.appendChild(floating);
+            setTimeout(() => floating.remove(), 2000);
+        }
+
+        // 寵物動畫
+        function petAnimation() {
+            const sprite = document.getElementById('petSprite');
+            sprite.classList.add('happy');
+            setTimeout(() => sprite.classList.remove('happy'), 500);
+        }
+
+        // 點擊寵物
+        function petClick() {
+            petPet();
+        }
+
+        // 餵食
+        function feedPet() {
+            if (gameState.coins < 10) {
+                showMessage('💰', '金幣不足！', '需要 10 金幣');
+                return;
+            }
+            gameState.coins -= 10;
+            gameState.hunger = Math.min(100, gameState.hunger + 20);
+            gameState.love = Math.min(100, gameState.love + 3);
+            petAnimation();
+            createFloatingEmoji('🍎');
+            showMessage('😋', '好好吃！', '+20 飽食度 | +3 好感度');
+            updateUI();
+            saveGame();
+        }
+
+        // 玩耍
+        function playWithPet() {
+            if (gameState.coins < 5) {
+                showMessage('💰', '金幣不足！', '需要 5 金幣');
+                return;
+            }
+            gameState.coins -= 5;
+            gameState.happiness = Math.min(100, gameState.happiness + 25);
+            gameState.hunger = Math.max(0, gameState.hunger - 10);
+            gameState.love = Math.min(100, gameState.love + 5);
+            petAnimation();
+            createFloatingEmoji('⚽');
+            showMessage('😆', '好開心！', '+25 快樂 | +5 好感度');
+            updateUI();
+            saveGame();
+        }
+
+        // 清潔
+        function cleanPet() {
+            if (gameState.coins < 5) {
+                showMessage('💰', '金幣不足！', '需要 5 金幣');
+                return;
+            }
+            gameState.coins -= 5;
+            gameState.cleanliness = Math.min(100, gameState.cleanliness + 30);
+            gameState.love = Math.min(100, gameState.love + 3);
+            petAnimation();
+            createFloatingEmoji('✨');
+            showMessage('🛁', '好舒服！', '+30 清潔度 | +3 好感度');
+            updateUI();
+            saveGame();
+        }
+
+        // 給點心
+        function giveTreat() {
+            if (gameState.coins < 20) {
+                showMessage('💰', '金幣不足！', '需要 20 金幣');
+                return;
+            }
+            gameState.coins -= 20;
+            gameState.happiness = Math.min(100, gameState.happiness + 30);
+            gameState.love = Math.min(100, gameState.love + 10);
+            petAnimation();
+            createFloatingEmoji('🍰');
+            showMessage('🥰', '太幸福了！', '+30 快樂 | +10 好感度');
+            updateUI();
+            saveGame();
+        }
+
+        // 撫摸
+        function petPet() {
+            gameState.happiness = Math.min(100, gameState.happiness + 5);
+            gameState.love = Math.min(100, gameState.love + 2);
+            petAnimation();
+            createFloatingEmoji('💕');
+            const messages = ['好喜歡你！', '繼續摸我～', '好舒服～', '嘿嘿～'];
+            showMessage('🤗', messages[Math.floor(Math.random() * messages.length)], '+5 快樂 | +2 好感度');
+            updateUI();
+            saveGame();
+        }
+
+        // 打開裝扮選單
+        function openOutfitMenu() {
+            document.getElementById('outfitMenu').classList.add('show');
+        }
+
+        // 關閉裝扮選單
+        function closeOutfitMenu() {
+            document.getElementById('outfitMenu').classList.remove('show');
+        }
+
+        // 更換頭飾
+        function changeHat(hat) {
+            gameState.currentHat = hat;
+            document.querySelectorAll('[data-type="hat"]').forEach(item => {
+                item.classList.remove('selected');
+                if (item.dataset.item === hat) {
+                    item.classList.add('selected');
+                }
+            });
+            updateUI();
+            saveGame();
+            if (hat) showMessage('👑', '換上新頭飾！', '雲朵兔好開心～');
+        }
+
+        // 更換服裝
+        function changeOutfit(outfit) {
+            gameState.currentOutfit = outfit;
+            document.querySelectorAll('[data-type="outfit"]').forEach(item => {
+                item.classList.remove('selected');
+                if (item.dataset.item === outfit) {
+                    item.classList.add('selected');
+                }
+            });
+            updateUI();
+            saveGame();
+            if (outfit) showMessage('👗', '換上新衣服！', '雲朵兔更可愛了～');
+        }
+
+        // 狀態衰減計時器
+        function startDecayTimer() {
+            setInterval(() => {
+                gameState.hunger = Math.max(0, gameState.hunger - 1);
+                gameState.happiness = Math.max(0, gameState.happiness - 1);
+                gameState.cleanliness = Math.max(0, gameState.cleanliness - 1);
+                
+                // 賺取金幣
+                gameState.coins += 1;
+                
+                updateUI();
+                saveGame();
+            }, 30000); // 每 30 秒
+        }
+
+        // 初始化
+        loadGame();
+    </script>
+</body>
+</html>
